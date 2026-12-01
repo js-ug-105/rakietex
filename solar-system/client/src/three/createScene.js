@@ -1,15 +1,34 @@
 import * as THREE from 'three';
 import { COLORS } from './theme.js';
 
+const texLoader = new THREE.TextureLoader();
+
+const sunTex = texLoader.load('/threeJS/assets/textures/2k_sun.jpg');
+const bgTex = texLoader.load('/threeJS/assets/textures/8k_stars_milky_way.jpg');
+bgTex.mapping = THREE.EquirectangularReflectionMapping; // obraz owija się wokół sceny jak skybox
+bgTex.colorSpace = THREE.SRGBColorSpace;
+
+const saturnRingTex = texLoader.load('/threeJS/assets/textures/2k_saturn_ring_alpha.png');
+saturnRingTex.colorSpace = THREE.SRGBColorSpace;
+
+const mercuryTex = texLoader.load('/threeJS/assets/textures/2k_mercury.jpg');
+const venusTex = texLoader.load('/threeJS/assets/textures/2k_venus_surface.jpg');
+const earthTex = texLoader.load('/threeJS/assets/textures/2k_earth_daymap.jpg');
+const marsTex = texLoader.load('/threeJS/assets/textures/2k_mars.jpg');
+const jupiterTex = texLoader.load('/threeJS/assets/textures/2k_jupiter.jpg');
+const saturnTex = texLoader.load('/threeJS/assets/textures/2k_saturn.jpg');
+const uranusTex = texLoader.load('/threeJS/assets/textures/2k_uranus.jpg');
+const neptuneTex = texLoader.load('/threeJS/assets/textures/2k_neptune.jpg');
+
 const PLANET_VISUALS = {
-  mercury: { radius: 0.45, color: 0xc2c2c2 },
-  venus:   { radius: 0.65, color: 0xf0c975 },
-  earth:   { radius: 0.70, color: COLORS.blue },
-  mars:    { radius: 0.55, color: 0xe86f43 },
-  jupiter: { radius: 1.35, color: 0xe3d2a3 },
-  saturn:  { radius: 1.15, color: 0xf2dfb8 },
-  uranus:  { radius: 0.85, color: 0x82c4e8 },
-  neptune: { radius: 0.82, color: 0x547ef2 },
+  mercury: { radius: 0.45, map: mercuryTex },
+  venus:   { radius: 0.65, map: venusTex },
+  earth:   { radius: 0.70, map: earthTex },
+  mars:    { radius: 0.55, map: marsTex },
+  jupiter: { radius: 1.35, map: jupiterTex },
+  saturn:  { radius: 1.15, map: saturnTex },
+  uranus:  { radius: 0.85, map: uranusTex },
+  neptune: { radius: 0.82, map: neptuneTex },
 };
 
 const GAUSSIAN_MU = 0.0002959122082855911; // AU^3 / day^2
@@ -50,12 +69,41 @@ function computeGravityAccel(pos) {
   };
 }
 
+function createSaturnRing(planetRadius) {
+  const inner = planetRadius * 1.25;
+  const outer = planetRadius * 2.3;
+
+  const geom = new THREE.RingGeometry(inner, outer, 128, 1);
+
+  const pos = geom.attributes.position;
+  const uv = geom.attributes.uv;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    uv.setXY(i, (v.length() - inner) / (outer - inner), 1);
+  }
+
+  const ring = new THREE.Mesh(
+    geom,
+    new THREE.MeshLambertMaterial({
+      map: saturnRingTex,
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+    })
+  );
+
+  // RingGeometry leży w płaszczyźnie XY, więc kładziemy go poziomo i przechylamy o ok. 26.7°
+  ring.rotation.x = -Math.PI / 2 + THREE.MathUtils.degToRad(26.7);
+  return ring;
+}
+
 /**
  * Silnik symulacji, niezależny od Reacta i sieci.
  */
 export function createScene(
   container,
-  { initialPlanets = [], initialOptions = {}, onDay } = {}
+  { initialPlanets = [], initialOptions = {}, onDay, onSelect } = {}
 ) {
   const opts = {
     speed: Number.isFinite(initialOptions.speed) ? initialOptions.speed : 1,
@@ -64,7 +112,7 @@ export function createScene(
   };
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(COLORS.bg);
+  scene.background = bgTex;
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -72,49 +120,27 @@ export function createScene(
   container.appendChild(renderer.domElement);
 
   // Światła
-  scene.add(new THREE.AmbientLight(COLORS.blue, 0.35 * Math.PI));
+  scene.add(new THREE.AmbientLight(COLORS.blue, 0.05 * Math.PI));
   scene.add(new THREE.PointLight(COLORS.white, 1.4 * Math.PI, 0, 0));
 
   // Słońce
-  const sunGeom = new THREE.IcosahedronGeometry(2, 1);
+  const sunGeom = new THREE.SphereGeometry(2, 32, 16);
   sunGeom.computeVertexNormals();
   const star = new THREE.Mesh(
     sunGeom,
-    new THREE.MeshLambertMaterial({
-      color: COLORS.orange,
-      emissive: COLORS.orange,
-      emissiveIntensity: 0.55,
-      flatShading: true,
+    new THREE.MeshBasicMaterial({
+      map: sunTex,
       wireframe: opts.wireframe,
     })
   );
   scene.add(star);
 
-  // Gwiazdy w tle
-  const starPositions = new Float32Array(900 * 3);
-  for (let i = 0; i < 900; i++) {
-    const u = Math.random() * 2 - 1;
-    const t = Math.random() * Math.PI * 2;
-    const r = 150 + Math.random() * 100;
-    const s = Math.sqrt(1 - u * u);
-    starPositions.set([r * s * Math.cos(t), r * u, r * s * Math.sin(t)], i * 3);
-  }
-  const starGeometry = new THREE.BufferGeometry();
-  starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-  scene.add(
-    new THREE.Points(
-      starGeometry,
-      new THREE.PointsMaterial({
-        color: COLORS.white,
-        size: 1.5,
-        sizeAttenuation: false,
-        transparent: true,
-        opacity: 0.7,
-      })
-    )
-  );
-
   const planetEntries = new Map();
+
+  function syncPosition(entry) {
+  entry.mesh.position.copy(jplToThreePosition(entry.posAU));
+  entry.ring?.position.copy(entry.mesh.position);
+}
 
   function setPlanets(planetsData = []) {
     if (!Array.isArray(planetsData)) return;
@@ -142,19 +168,17 @@ export function createScene(
       let entry = planetEntries.get(key);
 
       if (!entry) {
-        const geom = new THREE.IcosahedronGeometry(spec.radius, 1);
+        const geom = new THREE.SphereGeometry(spec.radius, 32, 16);
         geom.computeVertexNormals();
 
         const mesh = new THREE.Mesh(
           geom,
           new THREE.MeshLambertMaterial({
-            color: spec.color,
-            emissive: spec.color,
-            emissiveIntensity: 0.25,
-            flatShading: true,
+            map: spec.map,
             wireframe: opts.wireframe,
           })
         );
+        mesh.userData.key = key;
         scene.add(mesh);
 
         const ringRadius = jplToThreePosition(pos).length();
@@ -175,14 +199,20 @@ export function createScene(
         );
         scene.add(orbitLine);
 
-        entry = { mesh, orbitLine, posAU: pos, velAU: vel };
+        let ring = null;
+        if (key === 'saturn') {
+          ring = createSaturnRing(spec.radius);
+          scene.add(ring);
+        }
+
+        entry = { mesh, orbitLine, ring, posAU: pos, velAU: vel };
         planetEntries.set(key, entry);
       } else {
         entry.posAU = pos;
         entry.velAU = vel;
       }
 
-      entry.mesh.position.copy(jplToThreePosition(entry.posAU));
+      syncPosition(entry);
     }
   }
 
@@ -197,11 +227,29 @@ export function createScene(
   let lastX = 0;
   let lastY = 0;
   const canvas = renderer.domElement;
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let downX = 0;
+  let downY = 0;
+
+  const pickPlanet = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+
+    ndc.set(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    raycaster.setFromCamera(ndc, camera);
+    const meshes = [...planetEntries.values()].map((entry) => entry.mesh);
+    const hit = raycaster.intersectObjects(meshes, false)[0];
+    return hit ? hit.object.userData.key : null;
+  };
 
   const onDown = (e) => {
     dragging = true;
-    lastX = e.clientX;
-    lastY = e.clientY;
+    lastX = downX = e.clientX;
+    lastY = downY = e.clientY;
     canvas.setPointerCapture(e.pointerId);
   };
   const onMove = (e) => {
@@ -211,8 +259,11 @@ export function createScene(
     lastX = e.clientX;
     lastY = e.clientY;
   };
-  const onUp = () => {
+  const onUp = (e) => {
     dragging = false;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) < 5) {
+      onSelect?.(pickPlanet(e));
+    }
   };
   const onWheel = (e) => {
     e.preventDefault();
@@ -273,7 +324,7 @@ export function createScene(
       if (isValidVec3(nextPos) && isValidVec3(nextVel)) {
         entry.posAU = nextPos;
         entry.velAU = nextVel;
-        entry.mesh.position.copy(jplToThreePosition(entry.posAU));
+        syncPosition(entry);
       }
     }
   };
@@ -332,6 +383,7 @@ export function createScene(
       star.material.wireframe = opts.wireframe;
       for (const entry of planetEntries.values()) {
         entry.mesh.material.wireframe = opts.wireframe;
+        if (entry.ring) entry.ring.material.wireframe = opts.wireframe;
       }
     },
     setPlanets,

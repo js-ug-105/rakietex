@@ -24,6 +24,20 @@ body {
 .scene canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 .scene canvas:active { cursor: grabbing; }
 
+.planet-info {
+  position: fixed; z-index: 20; top: 54px; right: 16px; width: min(280px, calc(100% - 32px));
+  padding: 16px; border: 1px solid rgba(73, 163, 238, 0.35);
+  color: #fff; background: rgba(10, 14, 30, 0.88); backdrop-filter: blur(6px);
+}
+.planet-info h2 { margin: 0 32px 12px 0; color: var(--blue); font-size: 24px; font-weight: 400; }
+.planet-info dl { display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; margin: 0; font-size: 14px; line-height: 1.4; }
+.planet-info dt { color: rgba(255, 255, 255, 0.75); }
+.planet-info dd { margin: 0; text-align: right; }
+.planet-info-close {
+  position: absolute; top: 10px; right: 10px; width: 28px; height: 28px;
+  border: 0; color: #fff; background: transparent; cursor: pointer;
+}
+
 .topbar {
   position: fixed; top: 0; left: 0; right: 0; height: 38px;
   padding-top: env(safe-area-inset-top, 0px);
