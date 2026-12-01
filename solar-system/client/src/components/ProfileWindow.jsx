@@ -4,18 +4,30 @@ import StatRow from './StatRow.jsx';
 
 const TAB_NAMES = ['Symulacja', 'Ciała', 'Ustawienia'];
 
-function SimulationTab({ speed, setSpeed, paused, setPaused }) {
+function SimulationTab({ speed, setSpeed, paused, setPaused, loading, error }) {
+  const statusText = loading
+    ? 'Pobieranie efemeryd NASA JPL...'
+    : error
+      ? `Błąd API: ${error}`
+      : 'NASA JPL Horizons (ICRF)';
+
   return (
     <>
-      <p className="name">Układ testowy</p>
-      <p className="sub">Silnik: three.js</p>
+      <p className="name">Układ Słoneczny</p>
+      <p className="sub">{statusText}</p>
       <div className="bar">
-        <i style={{ width: '12%' }} />
-        <span>Kompletność układu 12%</span>
+        <i style={{ width: loading ? '40%' : error ? '0%' : '100%' }} />
+        <span>Kompletność układu {loading ? '...' : error ? '0%' : '100%'}</span>
       </div>
       <StatRow label="Prędkość symulacji">
-        <input type="range" min="0.1" max="10" step="0.1" value={speed}
-          onChange={(e) => setSpeed(+e.target.value)} />
+        <input
+          type="range"
+          min="0.1"
+          max="10"
+          step="0.1"
+          value={speed}
+          onChange={(e) => setSpeed(+e.target.value)}
+        />
       </StatRow>
       <StatRow label="Mnożnik" accent>{speed.toFixed(1)}x</StatRow>
       <StatRow label="Stan">
@@ -27,12 +39,12 @@ function SimulationTab({ speed, setSpeed, paused, setPaused }) {
   );
 }
 
-function BodiesTab() {
+function BodiesTab({ planets }) {
   return (
     <>
-      <StatRow label="Gwiazda" accent>Słońce (test)</StatRow>
-      <StatRow label="Planety">1 / 8</StatRow>
-      <StatRow label="Księżyce">0 / 0</StatRow>
+      <StatRow label="Gwiazda" accent>Słońce (Sol)</StatRow>
+      <StatRow label="Planety">{planets.length} / 8</StatRow>
+      <StatRow label="Źródło danych">JPL Horizons API</StatRow>
       <StatRow label="Modele">Icosahedron, low-poly</StatRow>
     </>
   );
@@ -51,7 +63,7 @@ function SettingsTab({ wireframe, setWireframe }) {
   );
 }
 
-export default function ProfileWindow({ sim, onClose }) {
+export default function ProfileWindow({ sim, planets, loading, error, onClose }) {
   const [tab, setTab] = useState(0);
   return (
     <section className="window">
@@ -59,8 +71,8 @@ export default function ProfileWindow({ sim, onClose }) {
       <button className="close" onClick={onClose} aria-label="Zamknij">✕</button>
       <Tabs items={TAB_NAMES} active={tab} onChange={setTab} />
       <div className="content">
-        {tab === 0 && <SimulationTab {...sim} />}
-        {tab === 1 && <BodiesTab />}
+        {tab === 0 && <SimulationTab {...sim} loading={loading} error={error} />}
+        {tab === 1 && <BodiesTab planets={planets} />}
         {tab === 2 && <SettingsTab {...sim} />}
       </div>
     </section>

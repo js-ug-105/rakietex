@@ -1,0 +1,576 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+solar-system/
+  src/
+    components/
+      ProfileWindow.jsx
+      SolarCanvas.jsx
+      StatRow.jsx
+      Tabs.jsx
+      TopBar.jsx
+    three/
+      createScene.js
+    App.jsx
+    main.jsx
+    styles.css
+    theme.js
+  .gitignore
+  index.html
+  package.json
+  README.md
+  vite.config.js
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="solar-system/src/components/ProfileWindow.jsx">
+import { useState } from 'react';
+import Tabs from './Tabs.jsx';
+import StatRow from './StatRow.jsx';
+
+const TAB_NAMES = ['Symulacja', 'Ciała', 'Ustawienia'];
+
+function SimulationTab({ speed, setSpeed, paused, setPaused }) {
+  return (
+    <>
+      <p className="name">Układ testowy</p>
+      <p className="sub">Silnik: three.js</p>
+      <div className="bar">
+        <i style={{ width: '12%' }} />
+        <span>Kompletność układu 12%</span>
+      </div>
+      <StatRow label="Prędkość symulacji">
+        <input type="range" min="0.1" max="10" step="0.1" value={speed}
+          onChange={(e) => setSpeed(+e.target.value)} />
+      </StatRow>
+      <StatRow label="Mnożnik" accent>{speed.toFixed(1)}x</StatRow>
+      <StatRow label="Stan">
+        <button className={'btn' + (paused ? ' on' : '')} onClick={() => setPaused(!paused)}>
+          {paused ? 'Wznów' : 'Pauza'}
+        </button>
+      </StatRow>
+    </>
+  );
+}
+
+function BodiesTab() {
+  return (
+    <>
+      <StatRow label="Gwiazda" accent>Słońce (test)</StatRow>
+      <StatRow label="Planety">1 / 8</StatRow>
+      <StatRow label="Księżyce">0 / 0</StatRow>
+      <StatRow label="Modele">Icosahedron, low-poly</StatRow>
+    </>
+  );
+}
+
+function SettingsTab({ wireframe, setWireframe }) {
+  return (
+    <>
+      <StatRow label="Siatka (wireframe)">
+        <button className={'btn' + (wireframe ? ' on' : '')} onClick={() => setWireframe(!wireframe)}>
+          {wireframe ? 'Włączona' : 'Wyłączona'}
+        </button>
+      </StatRow>
+      <StatRow label="Sterowanie">przeciągnij – obrót, kółko – zoom</StatRow>
+    </>
+  );
+}
+
+export default function ProfileWindow({ sim, onClose }) {
+  const [tab, setTab] = useState(0);
+  return (
+    <section className="window">
+      <h1>Profil układu</h1>
+      <button className="close" onClick={onClose} aria-label="Zamknij">✕</button>
+      <Tabs items={TAB_NAMES} active={tab} onChange={setTab} />
+      <div className="content">
+        {tab === 0 && <SimulationTab {...sim} />}
+        {tab === 1 && <BodiesTab />}
+        {tab === 2 && <SettingsTab {...sim} />}
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="solar-system/src/components/SolarCanvas.jsx">
+import { useEffect, useRef } from 'react';
+import { createScene } from '../three/createScene.js';
+
+export default function SolarCanvas({ speed, paused, wireframe, onDay }) {
+  const containerRef = useRef(null);
+  const engineRef = useRef(null);
+  const onDayRef = useRef(onDay);
+  onDayRef.current = onDay;
+
+  // Silnik tworzony raz
+  useEffect(() => {
+    const engine = createScene(containerRef.current, { onDay: (d) => onDayRef.current?.(d) });
+    engineRef.current = engine;
+    return () => engine.dispose();
+  }, []);
+
+  // Opcje przekazywane do silnika przy każdej zmianie
+  useEffect(() => {
+    engineRef.current?.setOptions({ speed, paused, wireframe });
+  }, [speed, paused, wireframe]);
+
+  return <div ref={containerRef} className="scene" />;
+}
+</file>
+
+<file path="solar-system/src/components/StatRow.jsx">
+export default function StatRow({ label, children, accent = false }) {
+  return (
+    <div className="row">
+      <span>{label}</span>
+      <b className={accent ? 'accent' : ''}>{children}</b>
+    </div>
+  );
+}
+</file>
+
+<file path="solar-system/src/components/Tabs.jsx">
+export default function Tabs({ items, active, onChange }) {
+  return (
+    <div className="tabs" role="tablist">
+      {items.map((label, i) => (
+        <button
+          key={label}
+          role="tab"
+          aria-selected={active === i}
+          className={'tab' + (active === i ? ' on' : '')}
+          onClick={() => onChange(i)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+</file>
+
+<file path="solar-system/src/components/TopBar.jsx">
+export default function TopBar({ day, speed, bodies }) {
+  return (
+    <header className="topbar">
+      <span><b>◐</b>Dzień {day.toLocaleString('pl-PL')}</span>
+      <span><b>▮▮</b>{speed.toFixed(1)}x</span>
+      <span><b>●</b>{bodies} ciała</span>
+      <span className="badge">Sol</span>
+    </header>
+  );
+}
+</file>
+
+<file path="solar-system/src/three/createScene.js">
+import * as THREE from 'three';
+import { COLORS } from '../theme.js';
+
+const ORBIT_RADIUS = 7;
+
+/**
+ * Silnik symulacji, niezależny od Reacta.
+ * Zwraca { setOptions, dispose }.
+ *  - setOptions({ speed, paused, wireframe })
+ *  - onDay(dayNumber) wołane kilka razy na sekundę
+ */
+export function createScene(container, { onDay } = {}) {
+  const opts = { speed: 1, paused: false, wireframe: false };
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(COLORS.bg);
+
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+
+  // Światła (od r155 jednostki są fizyczne, stąd mnożenie przez PI)
+  scene.add(new THREE.AmbientLight(COLORS.blue, 0.35 * Math.PI));
+  scene.add(new THREE.PointLight(COLORS.white, 1.4 * Math.PI, 0, 0));
+
+  // Test silnika: kanciasta kula
+  const star = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(2, 1),
+    new THREE.MeshLambertMaterial({
+      color: COLORS.orange,
+      emissive: COLORS.orange,
+      emissiveIntensity: 0.55,
+      flatShading: true,
+    })
+  );
+  scene.add(star);
+
+  // Planeta testowa i jej orbita
+  const planet = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.55, 0),
+    new THREE.MeshLambertMaterial({ color: COLORS.blue, flatShading: true })
+  );
+  scene.add(planet);
+
+  const orbitPoints = [];
+  for (let i = 0; i <= 96; i++) {
+    const a = (i / 96) * Math.PI * 2;
+    orbitPoints.push(new THREE.Vector3(Math.cos(a) * ORBIT_RADIUS, 0, Math.sin(a) * ORBIT_RADIUS));
+  }
+  scene.add(
+    new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(orbitPoints),
+      new THREE.LineBasicMaterial({ color: COLORS.white, transparent: true, opacity: 0.22 })
+    )
+  );
+
+  // Gwiazdy w tle
+  const starPositions = new Float32Array(900 * 3);
+  for (let i = 0; i < 900; i++) {
+    const u = Math.random() * 2 - 1;
+    const t = Math.random() * Math.PI * 2;
+    const r = 150 + Math.random() * 100;
+    const s = Math.sqrt(1 - u * u);
+    starPositions.set([r * s * Math.cos(t), r * u, r * s * Math.sin(t)], i * 3);
+  }
+  const starGeometry = new THREE.BufferGeometry();
+  starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+  const starMaterial = new THREE.PointsMaterial({
+    color: COLORS.white, size: 1.5, sizeAttenuation: false, transparent: true, opacity: 0.7,
+  });
+  scene.add(new THREE.Points(starGeometry, starMaterial));
+
+  // Kamera orbitalna: przeciąganie = obrót, kółko = zoom
+  const cam = { yaw: 0.4, pitch: 0.45, dist: 17 };
+  let dragging = false, lastX = 0, lastY = 0;
+  const canvas = renderer.domElement;
+
+  const onDown = (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); };
+  const onMove = (e) => {
+    if (!dragging) return;
+    cam.yaw -= (e.clientX - lastX) * 0.006;
+    cam.pitch = Math.max(-1.4, Math.min(1.4, cam.pitch + (e.clientY - lastY) * 0.006));
+    lastX = e.clientX; lastY = e.clientY;
+  };
+  const onUp = () => { dragging = false; };
+  const onWheel = (e) => {
+    e.preventDefault();
+    cam.dist = Math.max(5, Math.min(60, cam.dist * (1 + e.deltaY * 0.001)));
+  };
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('wheel', onWheel, { passive: false });
+
+  const resize = () => {
+    const w = container.clientWidth, h = container.clientHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
+  resize();
+
+  // Pętla
+  const clock = new THREE.Clock();
+  let angle = 0, day = 0, sinceTick = 0, raf;
+
+  const loop = () => {
+    raf = requestAnimationFrame(loop);
+    const dt = clock.getDelta();
+
+    if (!opts.paused) {
+      const k = dt * opts.speed;
+      angle += k * 0.5;
+      day += k * 30;
+      star.rotation.y += k * 0.2;
+    }
+    planet.position.set(Math.cos(angle) * ORBIT_RADIUS, 0, Math.sin(angle) * ORBIT_RADIUS);
+    planet.rotation.y += dt * 0.8;
+
+    camera.position.set(
+      Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+      Math.sin(cam.pitch) * cam.dist,
+      Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist
+    );
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+
+    sinceTick += dt;
+    if (sinceTick > 0.25) { sinceTick = 0; onDay?.(Math.floor(day)); }
+  };
+  loop();
+
+  return {
+    setOptions(next) {
+      Object.assign(opts, next);
+      star.material.wireframe = planet.material.wireframe = opts.wireframe;
+    },
+    dispose() {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('wheel', onWheel);
+      scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+      renderer.dispose();
+      container.removeChild(canvas);
+    },
+  };
+}
+</file>
+
+<file path="solar-system/src/App.jsx">
+import { useState } from 'react';
+import SolarCanvas from './components/SolarCanvas.jsx';
+import TopBar from './components/TopBar.jsx';
+import ProfileWindow from './components/ProfileWindow.jsx';
+
+export default function App() {
+  const [open, setOpen] = useState(true);
+  const [speed, setSpeed] = useState(1);
+  const [paused, setPaused] = useState(false);
+  const [wireframe, setWireframe] = useState(false);
+  const [day, setDay] = useState(0);
+
+  const sim = { speed, setSpeed, paused, setPaused, wireframe, setWireframe };
+
+  return (
+    <>
+      <SolarCanvas speed={speed} paused={paused} wireframe={wireframe} onDay={setDay} />
+      <TopBar day={day} speed={speed} bodies={2} />
+      {open ? (
+        <ProfileWindow sim={sim} onClose={() => setOpen(false)} />
+      ) : (
+        <button className="btn reopen" onClick={() => setOpen(true)}>Profil układu</button>
+      )}
+    </>
+  );
+}
+</file>
+
+<file path="solar-system/src/main.jsx">
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App.jsx';
+import './styles.css';
+
+createRoot(document.getElementById('root')).render(<App />);
+</file>
+
+<file path="solar-system/src/styles.css">
+:root {
+  --white: #ffffff;
+  --orange: #ffb121;
+  --blue: #49a3ee;
+  --bg: #070d18;
+  --panel: rgba(10, 24, 44, 0.82);
+  --blue-dark: #1d5f9c;
+  --blue-deep: #0f3a66;
+  --orange-grad: linear-gradient(180deg, #e0a02a, #a8741a);
+  --blue-grad: linear-gradient(180deg, var(--blue), var(--blue-dark));
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: 'Exo 2', 'Segoe UI', Roboto, Arial, sans-serif;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.scene { position: fixed; inset: 0; }
+.scene canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.scene canvas:active { cursor: grabbing; }
+
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; height: 38px;
+  padding-top: env(safe-area-inset-top, 0px);
+  display: flex; gap: 28px; align-items: center; padding-left: 24px; font-size: 15px;
+  background: linear-gradient(180deg, rgba(7, 13, 24, 0.9), rgba(7, 13, 24, 0.55));
+  border-bottom: 1px solid rgba(73, 163, 238, 0.35);
+  overflow: hidden; white-space: nowrap;
+}
+.topbar b { color: var(--orange); font-weight: 500; margin-right: 6px; }
+.badge { margin-left: auto; margin-right: 16px; color: var(--orange); font-weight: 300; font-size: 22px; }
+
+.window {
+  position: fixed; left: 24px; bottom: 24px; width: min(560px, calc(100% - 48px));
+  background: var(--panel); backdrop-filter: blur(6px);
+  border: 1px solid rgba(73, 163, 238, 0.25);
+}
+.window h1 {
+  position: absolute; bottom: 100%; left: 0; margin: 0 0 8px;
+  font-weight: 200; font-size: 44px; letter-spacing: 0.5px; white-space: nowrap;
+}
+.close {
+  position: absolute; right: 0; bottom: 100%; margin-bottom: 10px; width: 34px; height: 34px;
+  border: 0; background: rgba(73, 163, 238, 0.35); color: #fff; font-size: 20px; cursor: pointer;
+}
+.close:hover { background: var(--blue); }
+
+.tabs { display: flex; gap: 4px; padding: 10px 10px 0; }
+.tab {
+  flex: 1; height: 40px; border: 0; color: #fff; font: 400 16px 'Exo 2', sans-serif; cursor: pointer;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  background-color: var(--blue);
+}
+.tab:hover { filter: brightness(1.15); }
+.tab.on { background: var(--orange); }
+.tab:focus-visible, .btn:focus-visible, .close:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+
+.content { padding: 18px 20px 20px; }
+.name { color: var(--blue); font-size: 28px; font-weight: 200; margin: 0; }
+.sub { font-size: 14px; margin: 0 0 14px; }
+.bar { height: 34px; background: #050b14; border: 1px solid rgba(73, 163, 238, 0.3); margin: 6px 0 12px; position: relative; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--blue-deep); }
+.bar span { position: relative; line-height: 34px; padding-left: 12px; font-size: 18px; font-weight: 300; }
+
+.row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 7px 4px; border-bottom: 2px solid rgba(0, 0, 0, 0.45);
+  font-size: 15px; background: rgba(255, 255, 255, 0.03);
+}
+.row b { font-weight: 500; }
+.row .accent { color: var(--orange); }
+input[type='range'] { width: 55%; accent-color: var(--orange); }
+
+.btn {
+  border: 0; color: #fff; padding: 8px 18px; font: 400 15px 'Exo 2', sans-serif; cursor: pointer;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  background-color: var(--blue);
+}
+.btn.on { background-color: var(--orange); }
+.reopen { position: fixed; left: 24px; bottom: 24px; }
+
+@media (max-width: 600px) {
+  .window h1 { font-size: 30px; }
+  .topbar { gap: 16px; font-size: 13px; }
+}
+</file>
+
+<file path="solar-system/src/theme.js">
+// Paleta z Coolors: FFFFFF, FFB121, 49A3EE (+ ciemne tło dobrane do niebieskiego)
+export const COLORS = {
+  white: 0xffffff,
+  orange: 0xffb121,
+  blue: 0x49a3ee,
+  bg: 0x070d18,
+};
+</file>
+
+<file path="solar-system/.gitignore">
+node_modules/
+</file>
+
+<file path="solar-system/index.html">
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Symulacja układu słonecznego</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@200;300;400;500&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+</file>
+
+<file path="solar-system/package.json">
+{
+  "name": "solar-system",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "vite": "^5.4.0"
+  }
+}
+</file>
+
+<file path="solar-system/README.md">
+# Symulacja układu słonecznego (Vite + React + three.js)
+
+```bash
+npm install
+npm run dev      # serwer deweloperski
+npm run build    # produkcja → dist/
+```
+
+## Struktura
+
+- `src/three/createScene.js` – silnik THREE (scena, kamera, pętla), bez zależności od Reacta
+- `src/components/SolarCanvas.jsx` – cienki wrapper: tworzy silnik i przekazuje mu opcje
+- `src/components/` – UI w stylu Anno 2205: `TopBar`, `ProfileWindow`, `Tabs`, `StatRow`
+- `src/theme.js` – kolory sceny; `src/styles.css` – kolory UI (zmienne CSS)
+
+Nowe ciała niebieskie dodajesz w `createScene.js` (obok `planet`).
+</file>
+
+<file path="solar-system/vite.config.js">
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({ plugins: [react()] });
+</file>
+
+</files>
